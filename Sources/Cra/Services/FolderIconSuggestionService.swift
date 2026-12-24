@@ -154,6 +154,12 @@ enum FolderIconSuggestionModel {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             try Task.checkCancellation()
+            if MaxModel.usesClaude {
+                return try await MaxModel.content(instructions: FolderIconSuggestion.keywordInstructions,
+                                                  prompt: FolderIconSuggestion.keywordPrompt(input),
+                                                  schema: FolderIconSuggestionAnswer.keywords())
+                    .value([String].self, forProperty: "keywords")
+            }
             let session = LanguageModelSession(instructions: FolderIconSuggestion.keywordInstructions)
             let result = try await session.respond(to: FolderIconSuggestion.keywordPrompt(input),
                                                    schema: FolderIconSuggestionAnswer.keywords(),
@@ -168,6 +174,12 @@ enum FolderIconSuggestionModel {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             try Task.checkCancellation()
+            if MaxModel.usesClaude {
+                return try await MaxModel.content(instructions: FolderIconSuggestion.pickInstructions,
+                                                  prompt: FolderIconSuggestion.pickPrompt(input, candidates: candidates),
+                                                  schema: FolderIconSuggestionAnswer.symbols(candidates))
+                    .value([String].self, forProperty: "symbols")
+            }
             let session = LanguageModelSession(instructions: FolderIconSuggestion.pickInstructions)
             let result = try await session.respond(to: FolderIconSuggestion.pickPrompt(input, candidates: candidates),
                                                    schema: FolderIconSuggestionAnswer.symbols(candidates),

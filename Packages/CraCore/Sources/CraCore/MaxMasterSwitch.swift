@@ -28,4 +28,10 @@ public enum MaxMasterSwitch {
     public static func footnote(_ status: AppleIntelligenceStatus) -> String? {
         status == .available ? status.explanation : nil
     }
+
+    /// The same line for the model Max was given (Settings ▸ Max ▸ Model): with Claude it says what leaves the Mac.
+    public static func footnote(_ status: AppleIntelligenceStatus, model: MaxModelChoice) -> String? {
+        guard status == .available, model == .claude else { return footnote(status) }
+        return L10n.tr("Runs on Claude. Tab titles and page text go to Anthropic.")
+    }
 }

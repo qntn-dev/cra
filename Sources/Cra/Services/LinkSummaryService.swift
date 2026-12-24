@@ -277,6 +277,14 @@ enum LinkSummaryModel {
     static func respond(_ input: LinkSummaryPrompt.Input, partial: @escaping (LinkSummaryPrompt.Answer?) -> Void,
                         count: Counter? = nil, contextSize: Int? = nil, stream: Stream? = nil) async throws -> LinkSummaryPrompt.Answer? {
         try Task.checkCancellation()
+        // Claude (Settings ▸ Max ▸ Model) answers whole, so the card gets one update; a test's own stream still runs.
+        if stream == nil, MaxModel.usesClaude {
+            let whole = try await MaxModel.content(instructions: LinkSummaryPrompt.instructions, prompt: input.prompt,
+                                                   schema: HoverCardAnswer.generationSchema)
+            let answer = LinkSummaryPrompt.Answer(try HoverCardAnswer.PartiallyGenerated(whole))
+            partial(answer)
+            return answer
+        }
         let model = SystemLanguageModel.default
         let session = LanguageModelSession(model: model, instructions: LinkSummaryPrompt.instructions)
         let prompt = input.prompt

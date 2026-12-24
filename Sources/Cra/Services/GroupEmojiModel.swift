@@ -17,6 +17,11 @@ struct AppleIntelligenceGroupEmoji: GroupEmojiModel {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             do {
+                if MaxModel.usesClaude {
+                    let answer = try await MaxModel.answer(GroupEmojiAnswer.self, instructions: GroupEmoji.instructions,
+                                                           prompt: GroupEmoji.prompt(titles: titles))
+                    return GroupEmoji.emoji(in: answer.emoji)
+                }
                 let session = LanguageModelSession(instructions: GroupEmoji.instructions)
                 let answer = try await session.respond(to: GroupEmoji.prompt(titles: titles), generating: GroupEmojiAnswer.self,
                     options: GenerationOptions(sampling: .greedy, maximumResponseTokens: GroupEmoji.responseTokenLimit))

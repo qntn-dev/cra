@@ -63,9 +63,15 @@ enum PageWatchModel {
                                                           _ value: (Answer) -> Value) async -> PageWatchReply<Value> {
         do {
             try Task.checkCancellation()
+            if MaxModel.usesClaude {
+                return .answer(value(try await MaxModel.answer(Answer.self, instructions: request.fitted.instructions,
+                                                               prompt: request.fitted.prompt)))
+            }
             let session = LanguageModelSession(instructions: request.fitted.instructions)
             let result = try await session.respond(to: request.fitted.prompt, generating: Answer.self, options: options)
             return .answer(value(result.content))
+        } catch ClaudeCommand.Failure.refused {
+            return .refused
         } catch let error as LanguageModelSession.GenerationError {
             switch error {
             case .refusal, .guardrailViolation: return .refused
@@ -82,6 +88,10 @@ enum PageWatchModel {
     @available(macOS 26.4, *)
     private static func count<Answer: Generable>(_ type: Answer.Type, _ instructions: String, _ prompt: String) async throws -> Int {
         try Task.checkCancellation()
+        // Claude has no tokenizer here: bytes are counted, never fewer than tokens, as before macOS 26.4.
+        if MaxModel.usesClaude {
+            return try instructions.utf8.count + prompt.utf8.count + JSONEncoder().encode(Answer.generationSchema).count
+        }
         let model = SystemLanguageModel.default
         let session = LanguageModelSession(instructions: instructions)
         let segments: [Transcript.Segment] = [.text(.init(content: prompt))]

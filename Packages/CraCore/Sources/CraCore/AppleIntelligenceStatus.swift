@@ -18,6 +18,8 @@ public enum AppleIntelligenceStatus: Equatable, Sendable {
     /// macOS 15 or earlier: no FoundationModels.
     case needsNewerMacOS
     case unavailable
+    /// Settings ▸ Max ▸ Model is Claude and this Mac has no `claude` program (MaxModelChoice).
+    case needsClaude
 
     /// What FoundationModels said, without importing it.
     public enum Reason: Sendable {
@@ -56,6 +58,7 @@ public enum AppleIntelligenceStatus: Equatable, Sendable {
         case .notOfferedToApps: return L10n.tr("Apple doesn’t offer its model to apps on this Mac yet.")
         case .needsNewerMacOS: return L10n.tr("Apple Intelligence needs macOS 26 or later.")
         case .unavailable: return L10n.tr("Apple Intelligence isn’t available right now.")
+        case .needsClaude: return L10n.tr("Claude isn’t installed on this Mac.")
         }
     }
 

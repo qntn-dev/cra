@@ -128,6 +128,9 @@ enum TidyGroupNamesModel {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             try Task.checkCancellation()
+            if MaxModel.usesClaude {
+                return try await MaxModel.answer(TidyGroupNameAnswer.self, instructions: instructions, prompt: prompt).name
+            }
             let session = LanguageModelSession(instructions: instructions)
             let result = try await session.respond(to: prompt, generating: TidyGroupNameAnswer.self,
                                                    options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 32))

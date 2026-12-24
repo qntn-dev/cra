@@ -80,6 +80,8 @@ extension InstantLinksService {
     /// session is kept until the next run uses it.
     func prewarm(_ store: SidebarStore) {
         guard isAvailable(store), !TidyTabsService.fakeModel else { return }
+        // Claude is a program started per question: there is no session to load.
+        if MaxModel.usesClaude { return }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *), warmSession == nil {
             let session = LanguageModelSession(instructions: InstantLinks.instructions)
@@ -202,9 +204,10 @@ extension InstantLinksService {
             let session = (warmSession as? LanguageModelSession) ?? LanguageModelSession(instructions: InstantLinks.instructions)
             warmSession = nil
             do {
-                let answer = try await session.respond(to: phrase, generating: InstantLinksAnswer.self,
-                                                       options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 300))
-                let a = answer.content
+                let a = try await MaxModel.usesClaude
+                    ? MaxModel.answer(InstantLinksAnswer.self, instructions: InstantLinks.instructions, prompt: phrase)
+                    : session.respond(to: phrase, generating: InstantLinksAnswer.self,
+                                      options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 300)).content
                 let format: InstantLinks.Format = switch a.format {
                 case .tab: .tab
                 case .folder: .folder

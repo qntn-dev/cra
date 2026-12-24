@@ -164,6 +164,7 @@ final class ResponsiveTitles {
     }
 
     static var modelAvailable: Bool {
+        if MaxModel.usesClaude { return MaxModel.claudeAvailable }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) { return SystemLanguageModel.default.availability == .available }
         #endif
@@ -211,6 +212,10 @@ final class ResponsiveTitles {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             guard modelAvailable else { return nil }
+            if MaxModel.usesClaude {
+                return try? await MaxModel.text(instructions: ResponsiveTitle.instructions,
+                                                prompt: ResponsiveTitle.prompt(title: title, characters: characters))
+            }
             let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
             let session = LanguageModelSession(model: model, instructions: ResponsiveTitle.instructions)
             do {

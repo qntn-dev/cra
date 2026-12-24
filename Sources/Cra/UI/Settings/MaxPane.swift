@@ -9,6 +9,8 @@ import SwiftUI
 struct MaxPane: View {
     let nav: SettingsNavigation
     @Environment(SidebarStore.self) private var store
+    /// Which model answers Max on this Mac (MaxModelChoice): the row under "Enable Max".
+    @State private var model = MaxModel.choice
     private var service: TidyTabsService { TidyTabsService.shared }
     private var notifier: PageWatchNotifier { PageWatchNotifier.shared }
     /// Max's mark in Arc's tile: Apple's, or sparkles before macOS 15.1.
@@ -67,6 +69,22 @@ struct MaxPane: View {
                             .buttonStyle(.borderedProminent)
                             .tint(MaxMasterSwitch.isEmphasised(features) ? Color(.sRGB, red: 0.2, green: 0.22, blue: 0.98) : .gray)
                             .disabled(!available)
+                        }
+                        SettingsCardDivider()
+                        // Apple Intelligence on this Mac, or the `claude` program, which sends what Max asks to Anthropic:
+                        // the footer says so, and "Enable Max" says when the program is missing.
+                        SettingsCardRow {
+                            Text(L10n.tr("Model")).font(.system(size: Design.TypeSize.body))
+                        } trailing: {
+                            Picker(L10n.tr("Model"), selection: $model) {
+                                ForEach(MaxModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }
+                            .labelsHidden()
+                            .fixedSize()
+                            .onChange(of: model) { _, chosen in
+                                MaxModel.choice = chosen
+                                service.refresh()
+                            }
                         }
                     }
                     .padding(.top, 20)
@@ -165,7 +183,7 @@ struct MaxPane: View {
                     if store.settings.notifyMe, available {
                         NotifyMeWatchList().padding(.top, 14)
                     }
-            MaxFooter(status: service.status, instantLinks: store.settings.instantLinks, chatGPT: store.settings.chatGPTInCommandBar)
+            MaxFooter(status: service.status, model: model, instantLinks: store.settings.instantLinks, chatGPT: store.settings.chatGPTInCommandBar)
                 .padding(.top, 14)
                 }
                 .padding(.horizontal, SettingsMetrics.paneInset)
@@ -189,12 +207,13 @@ struct MaxPane: View {
 /// System Settings ▸ Apple Intelligence & Siri, stand under "Enable Max" instead (#1964).
 private struct MaxFooter: View {
     let status: TidyTabsService.Status
+    let model: MaxModelChoice
     let instantLinks: Bool
     let chatGPT: Bool
 
     var body: some View {
         VStack(spacing: 3) {
-            if let footnote = MaxMasterSwitch.footnote(status) {
+            if let footnote = MaxMasterSwitch.footnote(status, model: model) {
                 Text(footnote)
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

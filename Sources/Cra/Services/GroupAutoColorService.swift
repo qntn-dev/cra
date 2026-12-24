@@ -178,6 +178,12 @@ enum GroupAutoColorModel {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             try Task.checkCancellation()
+            if MaxModel.usesClaude {
+                return try await MaxModel.content(instructions: GroupAutoColor.instructions,
+                                                  prompt: GroupAutoColor.prompt(titles: titles, candidates: candidates),
+                                                  schema: GroupAutoColorAnswer.schema(candidates))
+                    .value(String.self, forProperty: "color")
+            }
             let session = LanguageModelSession(instructions: GroupAutoColor.instructions)
             let result = try await session.respond(to: GroupAutoColor.prompt(titles: titles, candidates: candidates),
                                                    schema: GroupAutoColorAnswer.schema(candidates),

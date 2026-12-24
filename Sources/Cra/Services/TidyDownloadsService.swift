@@ -263,6 +263,10 @@ extension TidyDownloadsService {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             do {
+                if MaxModel.usesClaude {
+                    return try await MaxModel.answer(TidyDownloadAnswer.self, instructions: TidyDownloads.instructions(for: request),
+                                                     prompt: TidyDownloads.prompt(request)).newName
+                }
                 let session = LanguageModelSession(instructions: TidyDownloads.instructions(for: request))
                 let r = try await session.respond(to: TidyDownloads.prompt(request), generating: TidyDownloadAnswer.self, options: GenerationOptions(sampling: .greedy))
                 return r.content.newName

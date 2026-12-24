@@ -328,6 +328,7 @@ enum AskOnPageLocalModel {
     private static var fakeEchoes = 0
     static var isAvailable: Bool {
         if TidyTabsService.fakeModel { return true }
+        if MaxModel.usesClaude { return MaxModel.claudeAvailable }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *), case .available = SystemLanguageModel.default.availability { return true }
         #endif
@@ -335,6 +336,7 @@ enum AskOnPageLocalModel {
     }
     static var estimatesTokens: Bool {
         if TidyTabsService.fakeModel { return true }
+        if MaxModel.usesClaude { return true }
         if #available(macOS 26.4, *) { return false }
         return true
     }
@@ -345,6 +347,8 @@ enum AskOnPageLocalModel {
             if TidyTabsService.fakeModel { return (instructions.utf8.count + prompt.utf8.count + 2) / 3 + 256 }
             #if canImport(FoundationModels)
             if #available(macOS 26.0, *) {
+                // Claude has no tokenizer here: bytes, as before macOS 26.4.
+                if MaxModel.usesClaude { return try byteEstimate(instructions: instructions, prompt: prompt) }
                 if #available(macOS 26.4, *) {
                     let counts = try await measuredCounts(instructions: instructions, prompt: prompt)
                     return counts.total
@@ -428,6 +432,7 @@ enum AskOnPageLocalModel {
         }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
+            if MaxModel.usesClaude { return try await claudeDraft(fitted, update: update) }
             do {
                 if fitted.form == .plain {
                     // Plain text after a refusal (#584): the guardrails Apple gives text-to-text work such as
@@ -498,5 +503,37 @@ struct AskOnPageGeneratedAnswer {
 struct AskOnPageGeneratedSummary {
     @Guide(description: AskOnPagePrompt.summaryPointsGuide, .count(1...AskOnPagePrompt.summaryPoints))
     var points: [String]
+}
+
+@available(macOS 26.0, *)
+extension AskOnPageLocalModel {
+    /// The same request on Claude (Settings ▸ Max ▸ Model). Its answer arrives whole, so the card gets it in one update,
+    /// and the earlier questions are written above the new one, since the program answers one message.
+    static func claudeDraft(_ fitted: AskOnPagePrompt.Fitted, update: @escaping @MainActor (AskOnPage.Draft) -> Void) async throws -> AskOnPage.Draft {
+        let prompt = ClaudeCommand.prompt(fitted.prompt, turns: fitted.turns.map { ($0.question, $0.answer) })
+        do {
+            let draft: AskOnPage.Draft
+            if fitted.form == .plain {
+                draft = AskOnPage.plainDraft(try await MaxModel.text(instructions: fitted.instructions, prompt: prompt))
+            } else if fitted.form == .summary {
+                draft = try completeSummary(from: try await MaxModel.content(instructions: fitted.instructions, prompt: prompt,
+                                                                           schema: AskOnPageGeneratedSummary.generationSchema))
+            } else {
+                draft = try completeDraft(from: try await MaxModel.content(instructions: fitted.instructions, prompt: prompt,
+                                                                         schema: AskOnPageGeneratedAnswer.generationSchema))
+            }
+            try Task.checkCancellation()
+            update(draft)
+            return draft
+        } catch let error as ClaudeCommand.Failure {
+            // The kind only: it never holds the request.
+            CraLog.note("Ask on Page: Claude failed: \(error)")
+            switch error {
+            case .refused: throw AskOnPageService.Failure.refused
+            case .notInstalled: throw AskOnPageService.Failure.unavailable
+            case .failed: throw AskOnPageService.Failure.generationFailed
+            }
+        }
+    }
 }
 #endif

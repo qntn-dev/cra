@@ -47,6 +47,10 @@ enum TidyTabsModel {
     private static func nativeAttempt(_ initial: TidyTabs.Request) async throws -> Answer {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
+            if MaxModel.usesClaude {
+                let answer = try await MaxModel.answer(TidyAnswer.self, instructions: TidyTabs.instructions, prompt: initial.prompt)
+                return Answer(request: initial, proposals: TidyTabs.proposals(answer.assignments.map { ($0.tab, $0.group) }))
+            }
             let model = SystemLanguageModel.default
             guard model.availability == .available else { throw Failure.unavailable }
             var request = initial

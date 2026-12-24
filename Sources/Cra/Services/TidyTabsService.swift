@@ -126,6 +126,12 @@ extension TidyTabsService {
         case "not-offered": return Status(reason: .deviceNotEligible, hardware: .appleSilicon)
         default: break
         }
+        // Settings ▸ Max ▸ Model is Claude: Max stands on the `claude` program, whatever Apple Intelligence does.
+        if MaxModel.usesClaude {
+            if MaxModel.claudeAvailable { return .available }
+            if #available(macOS 26.0, *) { return .needsClaude }
+            return .needsNewerMacOS
+        }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             let reason: Status.Reason?

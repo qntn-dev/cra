@@ -12,6 +12,10 @@ enum TidyTitlesModel {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             try Task.checkCancellation()
+            if MaxModel.usesClaude {
+                let answer = try await MaxModel.answer(TidyTitleAnswer.self, instructions: instructions, prompt: prompt)
+                return TidyTitles.Answer(filtered: answer.filtered, rewritten: answer.rewritten)
+            }
             if #available(macOS 26.4, *) {
                 let model = SystemLanguageModel.default
                 let instructionTokens = try await model.tokenCount(for: Instructions(instructions))
